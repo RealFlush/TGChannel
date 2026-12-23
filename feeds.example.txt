@@ -1,6 +1,51 @@
-# Базовый RSS-набор проекта «Новые новости».
-# Один URL на строку. Можно добавлять свои источники.
+# RSS-набор проекта «Новые новости».
+# 37 источников, по одному URL на строку. Строки с # игнорируются.
+# Список можно менять в feeds.txt; feeds.example.txt — шаблон для новой установки.
+#
+# МЕЖДУНАРОДНЫЕ НОВОСТИ
 https://www.japantimes.co.jp/feed/
 https://www.lemonde.fr/rss/une.xml
 https://feeds.bbci.co.uk/news/world/rss.xml
 https://gigazine.net/news/rss_2.0/
+https://feeds.bbci.co.uk/news/rss.xml
+https://www.theguardian.com/world/rss
+https://www.aljazeera.com/xml/rss/all.xml
+https://rss.dw.com/rdf/rss-en-all
+https://www.france24.com/en/rss
+https://www.euronews.com/rss
+https://feeds.npr.org/1001/rss.xml
+https://feeds.skynews.com/feeds/rss/world.xml
+https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+#
+# ТЕХНОЛОГИИ
+https://techcrunch.com/feed/
+https://www.theverge.com/rss/index.xml
+https://feeds.arstechnica.com/arstechnica/index
+https://www.wired.com/feed/rss
+https://www.technologyreview.com/feed/
+https://news.ycombinator.com/rss
+https://www.engadget.com/rss.xml
+https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml
+https://spectrum.ieee.org/feeds/feed.rss
+https://www.theregister.com/headlines.atom
+#
+# НАУКА И КОСМОС
+https://www.nasa.gov/rss/dyn/breaking_news.rss
+https://www.sciencedaily.com/rss/all.xml
+https://phys.org/rss-feed/
+https://www.newscientist.com/feed/home/
+https://www.nature.com/nature.rss
+https://www.noaa.gov/rss.xml
+https://www.space.com/feeds/all
+#
+# ЭКОНОМИКА И БИЗНЕС
+https://www.cnbc.com/id/100003114/device/rss/rss.html
+https://www.forbes.com/business/feed/
+https://www.ft.com/news-feed?format=rss
+https://feeds.bloomberg.com/markets/news.rss
+https://feeds.bbci.co.uk/news/business/rss.xml
+#
+# ЯПОНИЯ И АЗИЯ
+https://www3.nhk.or.jp/rj/podcast/rss/english.xml
+https://www.nhk.or.jp/rss/news/cat0.xml
+https://english.kyodonews.net/rss/news.xml
