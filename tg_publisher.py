@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import html
 import json
 import logging
@@ -85,7 +86,7 @@ def connect_db() -> sqlite3.Connection:
 
 
 def ensure_columns() -> None:
-    with connect_db() as conn:
+    with db_connection() as conn:
         existing = {r["name"] for r in conn.execute("PRAGMA table_info(posts)")}
         if not existing:
             raise RuntimeError("В базе нет таблицы posts. Сначала запустите генератор или news_pipeline.py")
