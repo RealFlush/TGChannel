@@ -23,6 +23,9 @@ from urllib.parse import urlparse
 import feedparser
 import httpx
 import trafilatura
+from dotenv import load_dotenv
+
+load_dotenv()
 
 try:
     from bs4 import BeautifulSoup
