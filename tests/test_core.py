@@ -6,7 +6,7 @@ import tg_publisher
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from news_pipeline import classify, content_hash, extractive_summary, normalize_text
+from news_pipeline import classify, content_hash, extractive_summary, inspect_feed_response, normalize_text
 from tg_publisher import build_caption, next_run, source_keyboard
 
 
@@ -20,6 +20,28 @@ class NewsPipelineTests(unittest.TestCase):
 
     def test_classification(self):
         self.assertEqual(classify("Новый смартфон", "Технологии и смартфоны"), "Технологии")
+
+    def test_feed_health_accepts_valid_rss(self):
+        xml = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Example</title>
+        <item><title>Story</title><link>https://example.com/story</link></item>
+        </channel></rss>"""
+        ok, title, count, reason = inspect_feed_response("https://example.com/rss", 200, xml)
+        self.assertTrue(ok)
+        self.assertEqual(title, "Example")
+        self.assertEqual(count, 1)
+        self.assertEqual(reason, "")
+
+    def test_feed_health_rejects_http_error_and_empty_feed(self):
+        ok, _, count, reason = inspect_feed_response("https://example.com/rss", 503, b"")
+        self.assertFalse(ok)
+        self.assertEqual(count, 0)
+        self.assertIn("HTTP 503", reason)
+        ok, _, count, reason = inspect_feed_response(
+            "https://example.com/rss", 200, b"<rss><channel><title>Empty</title></channel></rss>"
+        )
+        self.assertFalse(ok)
+        self.assertEqual(count, 0)
+        self.assertTrue(reason)
 
     def test_summary_uses_source_sentences(self):
         source = (

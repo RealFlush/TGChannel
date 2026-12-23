@@ -296,6 +296,47 @@ def process_feed(feed_url: str, client: httpx.Client, limit: int) -> tuple[int, 
     return added, skipped
 
 
+def inspect_feed_response(feed_url: str, status_code: int, content: bytes) -> tuple[bool, str, int, str]:
+    """Проверяет HTTP-ответ и структуру RSS/Atom без загрузки самих статей."""
+    if status_code < 200 or status_code >= 300:
+        return False, urlparse(feed_url).netloc, 0, f"HTTP {status_code}"
+    parsed = feedparser.parse(content)
+    title = clean_html(parsed.feed.get("title", "")) or urlparse(feed_url).netloc
+    count = len(parsed.entries)
+    if count == 0:
+        reason = str(getattr(parsed, "bozo_exception", "") or "лента не содержит записей")
+        return False, title, 0, reason
+    return True, title, count, ""
+
+
+def check_feeds() -> tuple[int, int]:
+    """Быстрая диагностика RSS-источников: только запрос ленты, без скачивания статей."""
+    feeds = load_feeds()
+    if not feeds:
+        log.error("RSS-ленты не настроены; добавьте URL в feeds.txt")
+        return 0, 0
+    ok_count = failed_count = 0
+    with httpx.Client(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+        for feed_url in feeds:
+            try:
+                response = client.get(feed_url, follow_redirects=True)
+                is_ok, title, entries, reason = inspect_feed_response(
+                    feed_url, response.status_code, response.content
+                )
+                if is_ok:
+                    ok_count += 1
+                    log.info("[OK] %s — записей: %s (%s)", title, entries, feed_url)
+                else:
+                    failed_count += 1
+                    log.warning("[FAIL] %s — %s (%s)", title, reason, feed_url)
+            except Exception as exc:
+                failed_count += 1
+                log.warning("[FAIL] %s — %s", feed_url, exc)
+    log.info("Проверка RSS завершена: работает %s, ошибок %s, всего %s",
+             ok_count, failed_count, len(feeds))
+    return ok_count, failed_count
+
+
 def collect_once(limit: int = 20) -> tuple[int, int]:
     init_db()
     feeds = load_feeds()
@@ -319,8 +360,12 @@ def main():
     parser = argparse.ArgumentParser(description="Сбор новостей из RSS в SQLite без LLM")
     parser.add_argument("--limit", type=int, default=20, help="максимум записей из одной ленты")
     parser.add_argument("--init-only", action="store_true", help="только создать/обновить БД")
+    parser.add_argument("--check-feeds", action="store_true", help="проверить RSS-ленты без загрузки статей")
     args = parser.parse_args()
     init_db()
+    if args.check_feeds:
+        _, failed = check_feeds()
+        raise SystemExit(1 if failed else 0)
     if args.init_only:
         log.info("База готова: %s", DB_PATH.resolve())
         return
