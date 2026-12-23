@@ -15,6 +15,7 @@ import os
 import re
 import sqlite3
 import time
+from io import BytesIO
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -23,6 +24,7 @@ from urllib.parse import urlparse
 import feedparser
 import httpx
 import trafilatura
+from PIL import Image, ImageOps
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -204,6 +206,41 @@ def is_duplicate(conn: sqlite3.Connection, title: str, url: str, digest: str) ->
     return False
 
 
+def entry_image_url(entry) -> str:
+    candidates = []
+    for item in entry.get("media_content", []) or []:
+        if item.get("url") and (not item.get("type") or item.get("type", "").startswith("image/")):
+            candidates.append(item["url"])
+    for item in entry.get("media_thumbnail", []) or []:
+        if item.get("url"):
+            candidates.append(item["url"])
+    for item in entry.get("enclosures", []) or []:
+        if item.get("href") and item.get("type", "").startswith("image/"):
+            candidates.append(item["href"])
+    return next((u for u in candidates if urlparse(u).scheme in ("http", "https")), "")
+
+
+def save_entry_image(url: str, digest: str, client: httpx.Client) -> str:
+    if not url:
+        return ""
+    try:
+        response = client.get(url, follow_redirects=True)
+        response.raise_for_status()
+        if len(response.content) > 8_000_000 or not response.headers.get("content-type", "").lower().startswith("image/"):
+            return ""
+        with Image.open(BytesIO(response.content)) as source:
+            source = ImageOps.exif_transpose(source).convert("RGB")
+            source.thumbnail((1600, 1600))
+            folder = DB_PATH.parent / "news_images"
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / f"{digest[:24]}.jpg"
+            source.save(target, "JPEG", quality=88, optimize=True)
+            return str(target.relative_to(DB_PATH.parent))
+    except Exception as exc:
+        log.debug("Не удалось сохранить изображение %s: %s", url, exc)
+        return ""
+
+
 def entry_summary(entry) -> str:
     return clean_html(entry.get("summary", "") or entry.get("description", ""))
 
@@ -235,6 +272,7 @@ def process_feed(feed_url: str, client: httpx.Client, limit: int) -> tuple[int, 
         category = classify(title, summary)
         raw = json.dumps({"feed": feed_url, "published": entry.get("published"),
                           "article_chars": len(article)}, ensure_ascii=False)
+        image_path = save_entry_image(entry_image_url(entry), digest, client)
         with sqlite3.connect(DB_PATH, timeout=30) as conn:
             conn.execute("PRAGMA busy_timeout=30000")
             if is_duplicate(conn, title, url, digest):
@@ -245,8 +283,8 @@ def process_feed(feed_url: str, client: httpx.Client, limit: int) -> tuple[int, 
                     """INSERT INTO posts
                        (title, body, top_label, bottom_label, highlight, theme_name, raw_json,
                         image_path, status, created_at, source_url, source_name, category, content_hash)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, '', 'draft_local', ?, ?, ?, ?, ?)""",
-                    (title, summary, category, feed_name, title, "news/rss", raw, utc_now(),
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft_local', ?, ?, ?, ?, ?)""",
+                    (title, summary, category, feed_name, title, "news/rss", raw, image_path, utc_now(),
                      url, feed_name, category, digest),
                 )
                 conn.commit()
