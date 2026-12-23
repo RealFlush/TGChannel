@@ -81,7 +81,7 @@ python tg_publisher.py
 - `POST_MODE=every_30m` — публикация в :00 и :30.
 - `POST_MODE=scheduled` — публикация по `POST_TIMES=09:00,13:00,19:00`.
 
-Часовой пояс задаётся через `TZ_NAME` (по умолчанию `Europe/Riga`).
+Часовой пояс задаётся через `TZ_NAME` (по умолчанию `Europe/Moscow`).
 
 ## Формат публикации
 
