@@ -1,0 +1,6 @@
+# Базовый RSS-набор проекта «Новые новости».
+# Один URL на строку. Можно добавлять свои источники.
+https://www.japantimes.co.jp/feed/
+https://www.lemonde.fr/rss/une.xml
+https://feeds.bbci.co.uk/news/world/rss.xml
+https://gigazine.net/news/rss_2.0/
