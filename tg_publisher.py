@@ -85,6 +85,16 @@ def connect_db() -> sqlite3.Connection:
     return conn
 
 
+@contextmanager
+def db_connection():
+    conn = connect_db()
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
 def ensure_columns() -> None:
     with db_connection() as conn:
         existing = {r["name"] for r in conn.execute("PRAGMA table_info(posts)")}
@@ -138,7 +148,7 @@ def source_keyboard(source_url: str | None) -> str | None:
 
 def claim_next_post():
     """Atomically reserve one draft; concurrent publishers cannot claim the same row."""
-    with connect_db() as conn:
+    with db_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
             """SELECT * FROM posts
@@ -162,7 +172,7 @@ def claim_next_post():
 
 
 def finish_post(post_id: int, *, status: str, message_id: int | None = None, error: str | None = None):
-    with connect_db() as conn:
+    with db_connection() as conn:
         conn.execute(
             """UPDATE posts SET status=?, published_at=?, tg_message_id=?,
                last_error=?, publish_started_at=NULL, next_attempt_at=NULL
@@ -220,7 +230,7 @@ def publish_claimed(post: dict, dry_run: bool = False) -> bool:
 
 
 def preview_next() -> bool:
-    with connect_db() as conn:
+    with db_connection() as conn:
         row = conn.execute("SELECT * FROM posts WHERE status IN ('draft_local','retry') ORDER BY id LIMIT 1").fetchone()
     if row is None:
         log.info("Готовых постов нет")
@@ -280,7 +290,7 @@ def next_run(now: datetime) -> datetime:
 def recover_stale_claims() -> None:
     """A publisher crash after sending is ambiguous: mark it uncertain, never auto-resend."""
     cutoff = (datetime.now(TZ) - timedelta(minutes=STALE_PUBLISH_MINUTES)).isoformat()
-    with connect_db() as conn:
+    with db_connection() as conn:
         cur = conn.execute(
             """UPDATE posts SET status='uncertain', last_error='Процесс завершился во время публикации; проверьте канал вручную',
                publish_started_at=NULL WHERE status='publishing' AND publish_started_at < ?""",
