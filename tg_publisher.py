@@ -128,16 +128,26 @@ def resolve_image(raw_path: str | None) -> Path | None:
 
 
 def build_caption(title: str, body: str, category: str | None = None) -> str:
-    prefix = f"<b>{html.escape((category or '').strip())}</b>\n" if category else ""
+    prefix = f"<b>{html.escape((category or '').strip())}</b>\\n" if category else ""
     head = f"{prefix}<b>{html.escape((title or '').strip())}</b>"
-    clean_body = html.escape((body or "").strip())
-    available = CAPTION_LIMIT - len(head) - 2
-    if available <= 0:
-        return head[:CAPTION_LIMIT]
-    if len(clean_body) > available:
-        clean_body = clean_body[:max(0, available - 1)].rsplit(" ", 1)[0] + "…"
-    return f"{head}\n\n{clean_body}" if clean_body else head
-
+    clean_body = (body or "").strip()
+    candidate = f"{head}\\n\\n{html.escape(clean_body)}" if clean_body else head
+    tg_length = lambda value: len(value.encode("utf-16-le")) // 2
+    if tg_length(candidate) <= CAPTION_LIMIT:
+        return candidate
+    budget = CAPTION_LIMIT - tg_length(head) - 2
+    kept = []
+    used = 0
+    for char in clean_body:
+        cost = tg_length(char)
+        if used + cost > max(0, budget - 1):
+            break
+        kept.append(char)
+        used += cost
+    short_body = "".join(kept).rstrip(" ,;:")
+    if short_body:
+        short_body += "…"
+    return f"{head}\\n\\n{html.escape(short_body)}" if short_body else head[:CAPTION_LIMIT]
 
 def source_keyboard(source_url: str | None) -> str | None:
     url = (source_url or "").strip()
