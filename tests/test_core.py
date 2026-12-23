@@ -1,4 +1,7 @@
 import unittest
+import sqlite3
+import tempfile
+from pathlib import Path
 import tg_publisher
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -39,6 +42,30 @@ class PublisherTests(unittest.TestCase):
     def test_source_keyboard_only_http(self):
         self.assertIn("Читать полностью", source_keyboard("https://example.com"))
         self.assertIsNone(source_keyboard("javascript:alert(1)"))
+
+    def test_queue_claim_is_atomic_and_only_claims_once(self):
+        old_db = tg_publisher.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = Path(folder) / "test.sqlite"
+            with sqlite3.connect(db_path) as conn:
+                conn.execute("""CREATE TABLE posts (
+                    id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
+                    image_path TEXT NOT NULL DEFAULT '', status TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )""")
+                conn.execute(
+                    "INSERT INTO posts(title, body, image_path, status, created_at) VALUES (?, ?, ?, ?, ?)",
+                    ("Тест", "Текст новости", "", "draft_local", "2026-12-23T00:00:00+00:00"),
+                )
+            try:
+                tg_publisher.DB_PATH = db_path
+                tg_publisher.ensure_columns()
+                first = tg_publisher.claim_next_post()
+                second = tg_publisher.claim_next_post()
+                self.assertEqual(first["title"], "Тест")
+                self.assertIsNone(second)
+            finally:
+                tg_publisher.DB_PATH = old_db
 
     def test_next_run_every_30_minutes(self):
         now = datetime(2026, 12, 23, 10, 10, tzinfo=ZoneInfo("Europe/Riga"))
