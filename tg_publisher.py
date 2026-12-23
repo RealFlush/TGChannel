@@ -28,7 +28,7 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "").strip()
 DB_PATH = Path(os.getenv("DB_PATH", "facts.sqlite")).expanduser()
-TZ = ZoneInfo(os.getenv("TZ_NAME", "Europe/Riga"))
+TZ = ZoneInfo(os.getenv("TZ_NAME", "Europe/Moscow"))
 POST_MODE = os.getenv("POST_MODE", "jitter_30m").strip().lower()
 POST_TIMES = [x.strip() for x in os.getenv("POST_TIMES", "09:00,13:00,19:00").split(",") if x.strip()]
 JITTER_MINUTES = max(0, int(os.getenv("JITTER_MINUTES", "10")))
