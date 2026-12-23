@@ -296,6 +296,25 @@ def process_feed(feed_url: str, client: httpx.Client, limit: int) -> tuple[int, 
     return added, skipped
 
 
+def collect_once(limit: int = 20) -> tuple[int, int]:
+    init_db()
+    feeds = load_feeds()
+    if not feeds:
+        log.warning("RSS-ленты не настроены; добавьте URL в feeds.txt")
+        return 0, 0
+    totals = [0, 0]
+    with httpx.Client(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+        for feed_url in feeds:
+            try:
+                added, skipped = process_feed(feed_url, client, max(1, limit))
+                totals[0] += added
+                totals[1] += skipped
+            except Exception:
+                log.exception("Ошибка RSS-ленты: %s", feed_url)
+    log.info("Готово. Добавлено: %s; пропущено: %s; лент: %s", totals[0], totals[1], len(feeds))
+    return totals[0], totals[1]
+
+
 def main():
     parser = argparse.ArgumentParser(description="Сбор новостей из RSS в SQLite без LLM")
     parser.add_argument("--limit", type=int, default=20, help="максимум записей из одной ленты")
@@ -305,20 +324,7 @@ def main():
     if args.init_only:
         log.info("База готова: %s", DB_PATH.resolve())
         return
-    feeds = load_feeds()
-    if not feeds:
-        parser.error("Добавьте RSS URL в feeds.txt или переменную RSS_FEEDS")
-    totals = [0, 0]
-    with httpx.Client(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
-        for feed_url in feeds:
-            try:
-                added, skipped = process_feed(feed_url, client, max(1, args.limit))
-                totals[0] += added
-                totals[1] += skipped
-            except Exception:
-                log.exception("Ошибка RSS-ленты: %s", feed_url)
-    log.info("Готово. Добавлено: %s; пропущено: %s; лент: %s", totals[0], totals[1], len(feeds))
-
+    collect_once(args.limit)
 
 if __name__ == "__main__":
     main()
