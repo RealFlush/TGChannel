@@ -43,7 +43,6 @@ https://www.cnbc.com/id/100003114/device/rss/rss.html
 https://www.forbes.com/business/feed/
 https://www.ft.com/news-feed?format=rss
 https://feeds.bloomberg.com/markets/news.rss
-https://feeds.bbci.co.uk/news/business/rss.xml
 #
 # ЯПОНИЯ И АЗИЯ
 https://www3.nhk.or.jp/rj/podcast/rss/english.xml
