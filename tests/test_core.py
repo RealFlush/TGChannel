@@ -1,4 +1,5 @@
 import unittest
+import tg_publisher
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -41,7 +42,12 @@ class PublisherTests(unittest.TestCase):
 
     def test_next_run_every_30_minutes(self):
         now = datetime(2026, 12, 23, 10, 10, tzinfo=ZoneInfo("Europe/Riga"))
-        self.assertEqual(next_run(now).strftime("%H:%M"), "10:30")
+        old_mode = tg_publisher.POST_MODE
+        try:
+            tg_publisher.POST_MODE = "every_30m"
+            self.assertEqual(next_run(now).strftime("%H:%M"), "10:30")
+        finally:
+            tg_publisher.POST_MODE = old_mode
 
 
 if __name__ == "__main__":
