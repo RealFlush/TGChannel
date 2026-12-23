@@ -11,6 +11,20 @@
 - `facts.sqlite` — локальная база очереди и истории.
 - `feeds.txt` — список RSS-лент (создаётся пользователем; в Git не коммитится).
 
+## Набор источников
+
+В `feeds.example.txt` подготовлен стартовый список из **37 RSS-лент**:
+
+- международные новости: Japan Times, Le Monde, BBC, The Guardian, Al Jazeera, DW, France 24, Euronews, NPR, Sky News, The New York Times;
+- технологии: TechCrunch, The Verge, Ars Technica, WIRED, MIT Technology Review, Hacker News, Engadget, ITmedia, IEEE Spectrum, The Register;
+- наука и космос: NASA, ScienceDaily, Phys.org, New Scientist, Nature, NOAA, Space.com;
+- экономика: CNBC, Forbes, Financial Times, Bloomberg;
+- Япония и Азия: NHK World, NHK News, Kyodo News.
+
+Часть источников публикует материалы на японском языке (например, NHK News и ITmedia). Если канал должен быть строго русскоязычным, эти ленты можно убрать из локального `feeds.txt`. Доступность RSS и полнота выдачи зависят от источника; некоторые сайты могут ограничивать извлечение полного текста или показывать только анонс.
+
+**Важно:** наличие RSS не означает разрешение на перепубликацию. Перед использованием источника в публичном канале проверьте его условия синдикации и авторские права. Не публикуйте полный текст статьи; оставляйте ссылку на оригинал и используйте только допустимый объём цитирования/пересказа.
+
 ## Установка на Windows 11
 
 Требуется Python 3.10+.
@@ -20,7 +34,7 @@
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
