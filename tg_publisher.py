@@ -183,13 +183,15 @@ def claim_next_post():
 
 def finish_post(post_id: int, *, status: str, message_id: int | None = None, error: str | None = None):
     with db_connection() as conn:
+        row = conn.execute("SELECT attempt_count FROM posts WHERE id=?", (post_id,)).fetchone()
+        attempts = int(row["attempt_count"] or 1) if row else 1
+        next_attempt = (datetime.now(TZ) + timedelta(minutes=min(60, 2 ** max(0, attempts - 1)))).isoformat() if status == "retry" else None
         conn.execute(
             """UPDATE posts SET status=?, published_at=?, tg_message_id=?,
-               last_error=?, publish_started_at=NULL, next_attempt_at=NULL
+               last_error=?, publish_started_at=NULL, next_attempt_at=?
                WHERE id=?""",
-            (status, now_iso() if status == "posted" else None, message_id, error, post_id),
+            (status, now_iso() if status == "posted" else None, message_id, error, next_attempt, post_id),
         )
-
 
 def publish_claimed(post: dict, dry_run: bool = False) -> bool:
     post_id = int(post["id"])
@@ -233,8 +235,9 @@ def publish_claimed(post: dict, dry_run: bool = False) -> bool:
         # После сетевого таймаута Telegram мог принять сообщение. Не повторяем автоматически,
         # чтобы не создавать дубли; uncertain требует ручной проверки канала.
         uncertain = isinstance(exc, (httpx.TimeoutException, httpx.NetworkError))
-        finish_post(post_id, status="uncertain" if uncertain else "retry",
-                    error=f"{type(exc).__name__}: {exc}"[:1000])
+        retryable = uncertain or any(code in str(exc) for code in ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504"))
+        status = "uncertain" if uncertain else ("retry" if retryable else "failed")
+        finish_post(post_id, status=status, error=f"{type(exc).__name__}: {exc}"[:1000])
         log.exception("Ошибка публикации #%s", post_id)
         return False
 
