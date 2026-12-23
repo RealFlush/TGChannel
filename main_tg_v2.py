@@ -24,6 +24,9 @@ from pathlib import Path
 
 import httpx
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from dotenv import load_dotenv
+
+load_dotenv()
 
 DB_PATH = Path(os.getenv("DB_PATH", "facts.sqlite"))
 OUT_DIR = Path(os.getenv("OUT_DIR", "cards_out"))
