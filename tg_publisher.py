@@ -139,7 +139,7 @@ def build_caption(title: str, body: str, category: str | None = None) -> str:
     kept = []
     used = 0
     for char in clean_body:
-        cost = tg_length(char)
+        cost = tg_length(html.escape(char))
         if used + cost > max(0, budget - 1):
             break
         kept.append(char)
